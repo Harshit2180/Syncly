@@ -8,14 +8,19 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { FaGithub } from "react-icons/fa"
 import { FcGoogle } from "react-icons/fc"
+import { useConvexAuth, useMutation } from "convex/react"
 
 export const SignUpCard = ({ setState }) => {
     const [email, setEmail] = useState("")
     const [password, setPassword] = useState("")
     const [confirmPassword, setConfirmPassword] = useState("")
+    const [name, setName] = useState("")
+    const [signedUp, setSignedUp] = useState(false)
+    const { isAuthenticated } = useConvexAuth()
+    const saveProfile = useMutation(api.users.saveProfile)
 
     const router = useRouter()
     const { signUp, pending } = useSignUpWithUsernamePassword(api.auth)
@@ -34,9 +39,16 @@ export const SignUpCard = ({ setState }) => {
         if (password !== confirmPassword) return setError("Passwords don't match")
 
         const result = await signUp({ username: email, password })
-        if (result.status === "complete") router.replace("/")
+        if (result.status === "complete") setSignedUp(true)
         else setError(messages[result.userError.error] ?? "Something went wrong")
     }
+
+    useEffect(() => {
+        if (!signedUp || !isAuthenticated) return
+        saveProfile({ name, email })
+            .then(() => router.replace("/"))
+            .catch(() => setError("Account created, but your name wasn't saved"))
+    }, [signedUp, isAuthenticated, name, email, saveProfile, router])
 
     return (
         <Card className="w-full h-full p-8">
@@ -50,11 +62,12 @@ export const SignUpCard = ({ setState }) => {
             </CardHeader>
             <CardContent onSubmit={onSubmit} className="space-y-5 px-0 pb-0">
                 <form className="space-y-2.5">
-                    <Input disabled={pending} value={email} onChange={(e) => { setEmail(e.target.value) }} placeholder="Email" type="email" required />
-                    <Input disabled={pending} value={password} onChange={(e) => { setPassword(e.target.value) }} placeholder="Password" type="password" required />
-                    <Input disabled={pending} value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value) }} placeholder="Confirm password" type="password" required />
+                    <Input disabled={pending || signedUp} value={name} onChange={(e) => { setName(e.target.value) }} placeholder="Full Name" required />
+                    <Input disabled={pending || signedUp} value={email} onChange={(e) => { setEmail(e.target.value) }} placeholder="Email" type="email" required />
+                    <Input disabled={pending || signedUp} value={password} onChange={(e) => { setPassword(e.target.value) }} placeholder="Password" type="password" required />
+                    <Input disabled={pending || signedUp} value={confirmPassword} onChange={(e) => { setConfirmPassword(e.target.value) }} placeholder="Confirm password" type="password" required />
                     {error && <p className="text-sm text-destructive">{error}</p>}
-                    <Button type="submit" className="w-full" size="lg" disabled={pending}>Continue</Button>
+                    <Button type="submit" className="w-full" size="lg" disabled={pending || signedUp}>Continue</Button>
                 </form>
                 <Separator />
                 <div className="flex flex-col gap-y-2.5">
