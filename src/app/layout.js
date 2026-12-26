@@ -2,6 +2,11 @@ import { Suspense } from "react";
 import { Geist, Geist_Mono } from "next/font/google";
 import { ConvexAuthNextjsServerProvider } from "@/lib/convexAuth";
 import "./globals.css";
+import { Modals } from "@/components/modals";
+import { Toaster } from "@/components/ui/sonner";
+import { Plus_Jakarta_Sans } from "next/font/google";
+
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-jakarta" });
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -22,11 +27,13 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={jakarta.variable}
     >
       <body className="min-h-full flex flex-col">
         <Suspense>
           <ConvexAuthNextjsServerProvider>
+            <Toaster />
+            <Modals />
             {children}
           </ConvexAuthNextjsServerProvider>
         </Suspense>

@@ -6,4 +6,10 @@ export default defineSchema({
     name: v.optional(v.string()),
     email: v.optional(v.string()),
   }),
+
+  workspaces: defineTable({
+    name: v.string(),
+    userId: v.id("users"),
+    joinCode: v.string()
+  }).index("by_user_id", ["userId"])
 });
